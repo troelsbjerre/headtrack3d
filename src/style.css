@@ -1,0 +1,999 @@
+/* ==========================================================================
+   PARALLAX — Optical Instrument Design System
+   Aesthetic: Archival obsidian, brushed graphite, warm ivory, brass accents.
+   Zero cliché neon/purple tropes; every surface serves the 3D hologram.
+   ========================================================================== */
+
+:root {
+  /* Surface Palette */
+  --bg-obsidian: hsl(240, 10%, 4.5%);
+  --surface-glass: hsla(230, 10%, 9%, 0.72);
+  --surface-glass-strong: hsla(230, 10%, 8%, 0.88);
+  --surface-hover: hsla(40, 22%, 92%, 0.08);
+  --surface-active: hsla(40, 22%, 92%, 0.14);
+
+  /* Ink & Typography */
+  --ink-primary: hsl(40, 22%, 93%);
+  --ink-secondary: hsl(36, 8%, 67%);
+  --ink-muted: hsl(36, 6%, 46%);
+
+  /* Functional Signal Tokens */
+  --accent-brass: hsl(38, 48%, 68%);
+  --accent-brass-soft: hsla(38, 48%, 68%, 0.16);
+  --signal-locked: hsl(158, 56%, 56%);
+  --signal-initializing: hsl(38, 72%, 64%);
+  --signal-warning: hsl(12, 72%, 62%);
+
+  /* Hairlines & Depth */
+  --border-subtle: hsla(40, 20%, 92%, 0.1);
+  --border-medium: hsla(40, 20%, 92%, 0.18);
+  --shadow-panel: 0 18px 48px hsla(240, 25%, 2%, 0.56), inset 0 1px 0 hsla(40, 25%, 95%, 0.08);
+
+  /* Typography */
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-sans: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Geometry & Motion */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast: 160ms var(--ease-out-expo);
+  --t-med: 320ms var(--ease-out-expo);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-obsidian);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+}
+
+/* ==========================================================================
+   Full-Bleed Holographic Viewport
+   ========================================================================== */
+
+.viewport-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-obsidian);
+}
+
+.hologram-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* Subtle physical display edge depth vignette — never obscures the scene */
+.window-bezel-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  box-shadow: inset 0 0 0 1px hsla(40, 22%, 94%, 0.06), inset 0 0 70px hsla(240, 20%, 2%, 0.38);
+  z-index: 2;
+}
+
+/* ==========================================================================
+   Top Instrument Bar
+   ========================================================================== */
+
+.hud-top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: max(18px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) 0 max(22px, env(safe-area-inset-left));
+  pointer-events: none;
+  transition: opacity var(--t-med), transform var(--t-med);
+}
+
+.brand-cluster {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  box-shadow: var(--shadow-panel);
+}
+
+.brand-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+
+.brand-wordmark {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--ink-primary);
+  line-height: 1;
+}
+
+.brand-divider {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.exhibit-header-name {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 18px;
+  letter-spacing: 0.01em;
+  color: var(--accent-brass);
+  line-height: 1;
+}
+
+.tracking-status-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: background-color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.status-dot--pointer {
+  background: var(--ink-muted);
+}
+
+.status-dot--initializing {
+  background: var(--signal-initializing);
+  box-shadow: 0 0 10px hsla(38, 72%, 64%, 0.5);
+}
+
+.status-dot--locked {
+  background: var(--signal-locked);
+  box-shadow: 0 0 10px hsla(158, 56%, 56%, 0.55);
+}
+
+.status-dot--searching {
+  background: var(--signal-initializing);
+}
+
+.status-dot--error {
+  background: var(--signal-warning);
+}
+
+.status-text {
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ink-primary);
+}
+
+.telemetry-readout {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+  padding-left: 8px;
+  border-left: 1px solid var(--border-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.tool-cluster {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: var(--radius-md);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  box-shadow: var(--shadow-panel);
+}
+
+.icon-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color var(--t-fast), background-color var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+}
+
+.icon-btn--compact {
+  padding: 7px 9px;
+}
+
+.icon-btn:hover {
+  color: var(--ink-primary);
+  background: var(--surface-hover);
+}
+
+.icon-btn:active {
+  transform: scale(0.97);
+}
+
+.icon-btn[aria-pressed='true'],
+.icon-btn[aria-expanded='true'] {
+  color: var(--ink-primary);
+  background: var(--surface-active);
+  border-color: var(--border-medium);
+}
+
+.icon-btn:focus-visible,
+.exhibit-tab:focus-visible,
+.primary-action-btn:focus-visible,
+.ghost-action-btn:focus-visible,
+.camera-dock-btn:focus-visible,
+.secondary-action-btn:focus-visible,
+.drawer-close-btn:focus-visible,
+.zen-exit-btn:focus-visible {
+  outline: 2px solid var(--accent-brass);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Webcam PiP Optical Monitor
+   ========================================================================== */
+
+.pip-monitor {
+  position: fixed;
+  top: 84px;
+  right: max(22px, env(safe-area-inset-right));
+  z-index: 22;
+  width: 224px;
+  border-radius: var(--radius-md);
+  background: var(--surface-glass-strong);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+  transition: opacity var(--t-med), transform var(--t-med), visibility var(--t-med);
+}
+
+.pip-monitor.is-hidden {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.97);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.pip-video-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: hsl(240, 10%, 6%);
+  overflow: hidden;
+}
+
+.webcam-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  opacity: 0.85;
+  filter: contrast(1.04) saturate(0.88);
+}
+
+.tracking-overlay-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pip-offline-state {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: hsla(240, 10%, 6%, 0.86);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  letter-spacing: 0.04em;
+}
+
+.pip-offline-state.is-hidden {
+  display: none;
+}
+
+.pip-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pip-meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Optics & Calibration Drawer
+   ========================================================================== */
+
+.optics-drawer {
+  position: fixed;
+  top: 84px;
+  right: max(22px, env(safe-area-inset-right));
+  z-index: 25;
+  width: min(336px, calc(100vw - 32px));
+  max-height: calc(100vh - 178px);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: var(--surface-glass-strong);
+  border: 1px solid var(--border-medium);
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+  transition: opacity var(--t-med), transform var(--t-med), visibility var(--t-med);
+}
+
+.optics-drawer.is-hidden {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.98);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 13px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.drawer-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ink-primary);
+}
+
+.drawer-subtitle {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.drawer-close-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color var(--t-fast), color var(--t-fast);
+}
+
+.drawer-close-btn:hover {
+  background: var(--surface-hover);
+  color: var(--ink-primary);
+}
+
+.drawer-body {
+  padding: 16px 18px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.control-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+
+.control-label-row label {
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.control-label-row output {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--accent-brass);
+  font-variant-numeric: tabular-nums;
+}
+
+.control-hint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+
+.optical-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 99px;
+  background: hsla(40, 18%, 92%, 0.14);
+  outline: none;
+  cursor: pointer;
+}
+
+.optical-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--ink-primary);
+  border: 2px solid var(--bg-obsidian);
+  box-shadow: 0 2px 8px hsla(0, 0%, 0%, 0.5);
+  transition: transform var(--t-fast), background-color var(--t-fast);
+}
+
+.optical-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+  background: var(--accent-brass);
+}
+
+.optical-slider::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--ink-primary);
+  border: 2px solid var(--bg-obsidian);
+  box-shadow: 0 2px 8px hsla(0, 0%, 0%, 0.5);
+  transition: transform var(--t-fast), background-color var(--t-fast);
+}
+
+.drawer-divider {
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+}
+
+.toggle-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggle-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.toggle-desc {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
+.optical-switch {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 99px;
+  background: hsla(40, 18%, 92%, 0.14);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: background-color var(--t-fast), border-color var(--t-fast);
+}
+
+.optical-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink-secondary);
+  transition: transform var(--t-fast), background-color var(--t-fast);
+}
+
+.optical-switch:checked {
+  background: var(--accent-brass-soft);
+  border-color: hsla(38, 48%, 68%, 0.55);
+}
+
+.optical-switch:checked::after {
+  transform: translateX(16px);
+  background: var(--accent-brass);
+}
+
+.drawer-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.secondary-action-btn {
+  appearance: none;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color var(--t-fast), border-color var(--t-fast), background-color var(--t-fast);
+}
+
+.secondary-action-btn:hover {
+  color: var(--ink-primary);
+  border-color: var(--border-medium);
+  background: var(--surface-hover);
+}
+
+/* ==========================================================================
+   Non-Blocking Camera Prompt Card
+   ========================================================================== */
+
+.camera-prompt-card {
+  position: fixed;
+  left: 50%;
+  bottom: 88px;
+  transform: translateX(-50%);
+  z-index: 24;
+  width: min(560px, calc(100vw - 32px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 15px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-glass-strong);
+  border: 1px solid var(--border-medium);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: var(--shadow-panel);
+  transition: opacity var(--t-med), transform var(--t-med), visibility var(--t-med);
+}
+
+.camera-prompt-card.is-hidden {
+  opacity: 0;
+  transform: translate(-50%, 14px) scale(0.98);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.prompt-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.prompt-heading {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  letter-spacing: 0.01em;
+}
+
+.prompt-subtext {
+  font-size: 12px;
+  line-height: 1.42;
+  color: var(--ink-secondary);
+}
+
+.prompt-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.primary-action-btn {
+  appearance: none;
+  border: none;
+  background: var(--ink-primary);
+  color: var(--bg-obsidian);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--t-fast), transform var(--t-fast);
+}
+
+.primary-action-btn:hover {
+  background: var(--accent-brass);
+}
+
+.primary-action-btn:active {
+  transform: scale(0.98);
+}
+
+.primary-action-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.ghost-action-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color var(--t-fast);
+}
+
+.ghost-action-btn:hover {
+  color: var(--ink-primary);
+}
+
+/* ==========================================================================
+   Camera Error Toast
+   ========================================================================== */
+
+.camera-error-toast {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: hsla(12, 34%, 13%, 0.92);
+  border: 1px solid hsla(12, 60%, 55%, 0.35);
+  color: hsl(24, 40%, 92%);
+  font-size: 12.5px;
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-panel);
+  transition: opacity var(--t-fast), transform var(--t-fast);
+}
+
+.camera-error-toast.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -8px);
+}
+
+.toast-close-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.toast-close-btn:hover {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Bottom Exhibit Selector & Tracking Dock
+   ========================================================================== */
+
+.hud-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  pointer-events: none;
+  transition: opacity var(--t-med), transform var(--t-med);
+}
+
+.exhibit-dock {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: var(--radius-md);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  box-shadow: var(--shadow-panel);
+  max-width: calc(100vw - 170px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.exhibit-dock::-webkit-scrollbar {
+  display: none;
+}
+
+.exhibit-tab {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--t-fast), background-color var(--t-fast), border-color var(--t-fast);
+}
+
+.exhibit-tab:hover {
+  color: var(--ink-primary);
+  background: var(--surface-hover);
+}
+
+.exhibit-tab.is-active {
+  color: var(--ink-primary);
+  background: var(--surface-active);
+  border-color: var(--border-medium);
+}
+
+.exhibit-index {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.exhibit-tab.is-active .exhibit-index {
+  color: var(--accent-brass);
+}
+
+.camera-dock-btn {
+  pointer-events: auto;
+  appearance: none;
+  border: 1px solid var(--border-medium);
+  background: var(--surface-glass-strong);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 16px;
+  border-radius: var(--radius-md);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-panel);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+}
+
+.camera-dock-btn:hover {
+  background: hsla(40, 20%, 92%, 0.14);
+  border-color: hsla(40, 20%, 92%, 0.3);
+}
+
+.camera-dock-btn:active {
+  transform: scale(0.98);
+}
+
+.camera-dock-btn.is-tracking {
+  border-color: hsla(158, 56%, 56%, 0.38);
+}
+
+.camera-dock-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-brass);
+  transition: background-color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.camera-dock-btn.is-tracking .camera-dock-dot {
+  background: var(--signal-locked);
+  box-shadow: 0 0 9px hsla(158, 56%, 56%, 0.65);
+}
+
+/* ==========================================================================
+   Zen Mode (Bezel-to-bezel pure holographic window)
+   ========================================================================== */
+
+.viewport-shell.is-zen .hud-top,
+.viewport-shell.is-zen .hud-bottom,
+.viewport-shell.is-zen .camera-prompt-card,
+.viewport-shell.is-zen .optics-drawer,
+.viewport-shell.is-zen .pip-monitor {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-6px);
+}
+
+.viewport-shell.is-zen .hud-bottom {
+  transform: translateY(10px);
+}
+
+.zen-exit-btn {
+  position: fixed;
+  bottom: 20px;
+  right: 22px;
+  z-index: 30;
+  appearance: none;
+  border: 1px solid var(--border-subtle);
+  background: hsla(230, 10%, 9%, 0.56);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  opacity: 0.45;
+  transition: opacity var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+
+.zen-exit-btn:hover {
+  opacity: 1;
+  color: var(--ink-primary);
+  border-color: var(--border-medium);
+}
+
+.zen-exit-btn.is-hidden {
+  display: none;
+}
+
+/* ==========================================================================
+   Responsive Adjustments
+   ========================================================================== */
+
+@media (max-width: 860px) {
+  .btn-label,
+  .telemetry-readout {
+    display: none;
+  }
+
+  .camera-prompt-card {
+    flex-direction: column;
+    align-items: stretch;
+    bottom: 84px;
+    gap: 12px;
+  }
+
+  .prompt-actions {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .primary-action-btn {
+    flex: 1;
+  }
+
+  .hud-bottom {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .exhibit-dock {
+    max-width: 100%;
+  }
+
+  .pip-monitor {
+    width: 168px;
+    top: 76px;
+  }
+}
+
+@media (max-width: 520px) {
+  .hud-top {
+    padding: 12px 14px 0;
+  }
+
+  .brand-cluster {
+    padding: 8px 11px;
+  }
+
+  .exhibit-header-name {
+    font-size: 15px;
+  }
+
+  .exhibit-tab {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+
+  .camera-dock-btn {
+    padding: 10px 13px;
+    font-size: 12px;
+  }
+}

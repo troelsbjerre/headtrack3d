@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>PARALLAX — Head-Tracked Optical Holographic Window</title>
+    <meta
+      name="description"
+      content="Real-time webcam head-tracked holographic display using generalized off-axis perspective projection and angle-dependent optical diffraction."
+    />
+    <meta name="theme-color" content="#0B0B0D" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <main id="viewport-shell" class="viewport-shell" aria-label="Holographic 3D Display">
+      <canvas id="hologram-canvas" class="hologram-canvas"></canvas>
+
+      <!-- Subtle optical vignette framing the screen plane -->
+      <div class="window-bezel-overlay" aria-hidden="true"></div>
+
+      <!-- Top Instrument Chrome -->
+      <header id="hud-top" class="hud-top" role="banner">
+        <div class="brand-cluster">
+          <div class="brand-title-row">
+            <h1 class="brand-wordmark">PARALLAX</h1>
+            <span class="brand-divider" aria-hidden="true">/</span>
+            <span id="exhibit-active-title" class="exhibit-header-name">Prism Relic</span>
+          </div>
+          <div id="tracking-status-bar" class="tracking-status-bar" aria-live="polite">
+            <span id="tracking-status-dot" class="status-dot status-dot--pointer" aria-hidden="true"></span>
+            <span id="tracking-status-text" class="status-text">Pointer Preview</span>
+            <span id="telemetry-readout" class="telemetry-readout" title="Estimated eye position relative to display center">
+              X 0.0 · Y 0.0 · Z 55 cm
+            </span>
+          </div>
+        </div>
+
+        <nav class="tool-cluster" aria-label="Optical controls">
+          <button
+            id="btn-recenter"
+            class="icon-btn"
+            type="button"
+            title="Recenter neutral head position (Space)"
+            aria-label="Recenter neutral head position"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="5.25" stroke="currentColor" stroke-width="1.3"/>
+              <circle cx="8" cy="8" r="1.4" fill="currentColor"/>
+              <path d="M8 1v2.2M8 12.8V15M1 8h2.2M12.8 8H15" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            </svg>
+            <span class="btn-label">Recenter</span>
+          </button>
+
+          <button
+            id="btn-pip-toggle"
+            class="icon-btn"
+            type="button"
+            aria-pressed="false"
+            title="Toggle webcam tracker monitor (C)"
+            aria-label="Toggle webcam tracker monitor"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="1.75" y="3.25" width="9.25" height="9.5" rx="2" stroke="currentColor" stroke-width="1.3"/>
+              <path d="M11 6.4l3.25-1.9v7L11 9.6" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+            </svg>
+            <span class="btn-label">Monitor</span>
+          </button>
+
+          <button
+            id="btn-optics-toggle"
+            class="icon-btn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="optics-drawer"
+            title="Optics & calibration settings (O)"
+            aria-label="Optics and calibration settings"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M2.5 4.25h11M2.5 8h11M2.5 11.75h11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+              <circle cx="5.5" cy="4.25" r="1.6" fill="#0B0B0D" stroke="currentColor" stroke-width="1.3"/>
+              <circle cx="10.5" cy="8" r="1.6" fill="#0B0B0D" stroke="currentColor" stroke-width="1.3"/>
+              <circle cx="7" cy="11.75" r="1.6" fill="#0B0B0D" stroke="currentColor" stroke-width="1.3"/>
+            </svg>
+            <span class="btn-label">Optics</span>
+          </button>
+
+          <button
+            id="btn-zen-toggle"
+            class="icon-btn icon-btn--compact"
+            type="button"
+            title="Hide interface for pure holographic window (H)"
+            aria-label="Hide interface"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M2.5 5.75V2.5h3.25M13.5 5.75V2.5h-3.25M2.5 10.25v3.25h3.25M13.5 10.25v3.25h-3.25" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </nav>
+      </header>
+
+      <!-- Live Tracking PiP Monitor (Mirrored video + optical iris reticle) -->
+      <aside id="pip-monitor" class="pip-monitor is-hidden" aria-label="Webcam head tracking monitor">
+        <div class="pip-video-frame">
+          <video id="webcam-video" class="webcam-video" playsinline muted autoplay></video>
+          <canvas id="tracking-overlay-canvas" class="tracking-overlay-canvas"></canvas>
+          <div id="pip-offline-state" class="pip-offline-state">
+            <span>Camera inactive</span>
+          </div>
+        </div>
+        <div class="pip-footer">
+          <span id="pip-fps-readout" class="pip-meta">0 fps</span>
+          <span id="pip-pose-readout" class="pip-meta">Waiting for face</span>
+        </div>
+      </aside>
+
+      <!-- Optics & Calibration Drawer -->
+      <aside id="optics-drawer" class="optics-drawer is-hidden" aria-label="Optical calibration settings">
+        <div class="drawer-header">
+          <div>
+            <h2 class="drawer-title">Optical Calibration</h2>
+            <p class="drawer-subtitle">Generalized off-axis projection parameters</p>
+          </div>
+          <button id="btn-optics-close" class="drawer-close-btn" type="button" aria-label="Close optics panel">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="slider-parallax">Parallax Depth</label>
+              <output id="val-parallax" for="slider-parallax">1.40×</output>
+            </div>
+            <input id="slider-parallax" class="optical-slider" type="range" min="0.5" max="2.4" step="0.05" value="1.40" />
+            <p class="control-hint">Scales head-coupled perspective shift and viewing angle response.</p>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="slider-popout">Screen Pop-Out</label>
+              <output id="val-popout" for="slider-popout">1.00×</output>
+            </div>
+            <input id="slider-popout" class="optical-slider" type="range" min="0.35" max="1.40" step="0.05" value="1.00" />
+            <p class="control-hint">Extends foreground sculptures further out in front of the glass frame.</p>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="slider-smoothing">Motion Filtering</label>
+              <output id="val-smoothing" for="slider-smoothing">Balanced</output>
+            </div>
+            <input id="slider-smoothing" class="optical-slider" type="range" min="0.0" max="1.0" step="0.05" value="0.45" />
+            <p class="control-hint">1€ velocity-adaptive filter: low jitter when still, snappy when moving.</p>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="slider-screen-size">Display Height</label>
+              <output id="val-screen-size" for="slider-screen-size">22 cm</output>
+            </div>
+            <input id="slider-screen-size" class="optical-slider" type="range" min="14" max="42" step="1" value="22" />
+            <p class="control-hint">Physical screen height (~21 cm for 14–16″ laptop, ~34 cm for 27″ monitor).</p>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="slider-camera-offset">Camera Mount Offset</label>
+              <output id="val-camera-offset" for="slider-camera-offset">+11 cm</output>
+            </div>
+            <input id="slider-camera-offset" class="optical-slider" type="range" min="-15" max="25" step="1" value="11" />
+            <p class="control-hint">Vertical distance of your webcam above the screen center.</p>
+          </div>
+
+          <div class="drawer-divider"></div>
+
+          <div class="toggle-list">
+            <label class="toggle-row" for="toggle-reference-plane">
+              <span class="toggle-copy">
+                <span class="toggle-name">Screen Plane Frame (z = 0)</span>
+                <span class="toggle-desc">Show optical depth ticks anchored to the glass plane</span>
+              </span>
+              <input id="toggle-reference-plane" class="optical-switch" type="checkbox" />
+            </label>
+
+            <label class="toggle-row" for="toggle-invert-x">
+              <span class="toggle-copy">
+                <span class="toggle-name">Invert Horizontal Axis</span>
+                <span class="toggle-desc">Flip X tracking for mirrored virtual webcams</span>
+              </span>
+              <input id="toggle-invert-x" class="optical-switch" type="checkbox" />
+            </label>
+
+            <label class="toggle-row" for="toggle-ambient-drift">
+              <span class="toggle-copy">
+                <span class="toggle-name">Gentle Idle Motion</span>
+                <span class="toggle-desc">Subtle organic drift when webcam is off and pointer is idle</span>
+              </span>
+              <input id="toggle-ambient-drift" class="optical-switch" type="checkbox" checked />
+            </label>
+          </div>
+
+          <div class="drawer-footer-actions">
+            <button id="btn-reset-optics" class="secondary-action-btn" type="button">Reset Defaults</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Non-blocking Onboarding Invitation (floats cleanly near bottom dock) -->
+      <section id="camera-prompt-card" class="camera-prompt-card" aria-label="Enable head tracking">
+        <div class="prompt-copy">
+          <p class="prompt-heading">True off-axis holographic window</p>
+          <p id="prompt-subtext" class="prompt-subtext">
+            Enable your webcam to track eye position locally on-device. Move your head to look around protruding 3D depth.
+          </p>
+        </div>
+        <div class="prompt-actions">
+          <button id="btn-enable-camera" class="primary-action-btn" type="button">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/>
+              <circle cx="8" cy="8" r="2.2" fill="currentColor"/>
+            </svg>
+            <span>Enable Head Tracking</span>
+          </button>
+          <button id="btn-dismiss-prompt" class="ghost-action-btn" type="button">Use Mouse Preview</button>
+        </div>
+      </section>
+
+      <!-- Camera Error Banner (only visible if camera permission denied or hardware unavailable) -->
+      <div id="camera-error-toast" class="camera-error-toast is-hidden" role="alert">
+        <span id="camera-error-message">Webcam access unavailable. Continuing in pointer preview mode.</span>
+        <button id="btn-dismiss-error" class="toast-close-btn" type="button" aria-label="Dismiss message">×</button>
+      </div>
+
+      <!-- Bottom Exhibit Dock -->
+      <footer id="hud-bottom" class="hud-bottom">
+        <div class="exhibit-dock" role="tablist" aria-label="Holographic exhibits">
+          <button
+            id="exhibit-btn-prism"
+            class="exhibit-tab is-active"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            data-exhibit="prism"
+          >
+            <span class="exhibit-index">01</span>
+            <span class="exhibit-label">Prism Relic</span>
+          </button>
+          <button
+            id="exhibit-btn-chamber"
+            class="exhibit-tab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-exhibit="chamber"
+          >
+            <span class="exhibit-index">02</span>
+            <span class="exhibit-label">Depth Chamber</span>
+          </button>
+          <button
+            id="exhibit-btn-foil"
+            class="exhibit-tab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-exhibit="foil"
+          >
+            <span class="exhibit-index">03</span>
+            <span class="exhibit-label">Diffraction Foil</span>
+          </button>
+          <button
+            id="exhibit-btn-monolith"
+            class="exhibit-tab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-exhibit="monolith"
+          >
+            <span class="exhibit-index">04</span>
+            <span class="exhibit-label">Sunlit Monolith</span>
+          </button>
+        </div>
+
+        <button id="btn-camera-dock" class="camera-dock-btn" type="button" title="Toggle webcam head tracking">
+          <span id="camera-dock-indicator" class="camera-dock-dot" aria-hidden="true"></span>
+          <span id="camera-dock-label">Start Tracking</span>
+        </button>
+      </footer>
+
+      <!-- Whisper-quiet Zen Mode Exit Pill -->
+      <button id="btn-zen-exit" class="zen-exit-btn is-hidden" type="button" title="Restore interface (H or Esc)">
+        Show Controls · H
+      </button>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
